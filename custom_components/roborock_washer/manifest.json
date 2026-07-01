@@ -1,0 +1,15 @@
+{
+  "domain": "roborock_washer",
+  "name": "Roborock Washer",
+  "version": "1.0.0",
+  "documentation": "https://github.com/ndwzy/roborock_washer_ha",
+  "issue_tracker": "https://github.com/ndwzy/roborock_washer_ha/issues",
+  "dependencies": [],
+  "config_flow": true,
+  "iot_class": "cloud_polling",
+  "requirements": [
+    "paho-mqtt>=1.6.1",
+    "pycryptodome>=3.19.0"
+  ],
+  "codeowners": ["@ndwzy"]
+}

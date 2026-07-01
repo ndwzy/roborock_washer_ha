@@ -1,0 +1,664 @@
+{
+    "data": {
+        "mode": {
+            "dps": 204,
+            "desc": {
+                "en": "mode",
+                "zh": "模式"
+            },
+            "value": [{
+                "desc": {
+                    "en": "Wash",
+                    "zh-Hans": "洗涤"
+                },
+                "value": [1]
+            },
+            {
+                "desc": {
+                    "en": "Wash+Dry",
+                    "zh-Hans": "洗烘"
+                },
+                "value": [2]
+            },
+            {
+                "desc": {
+                    "en": "Dry",
+                    "zh-Hans": "烘干"
+                },
+                "value": [3]
+            }]
+        },
+        "pause": {
+            "dps": 201,
+            "desc": {
+                "en": "Pause",
+                "zh": "暂停"
+            },
+            "value": [{
+                "desc": {
+                    "en": "Washing",
+                    "zh-Hans": "运行"
+                },
+                "value": [0]
+            },
+            {
+                "desc": {
+                    "de": "Pause",
+                    "en": "Pause",
+                    "es": "En pausa",
+                    "fr": "En pause",
+                    "it": "Messo in pausa",
+                    "ja": "一時停止中",
+                    "ko": "일시 정지",
+                    "ru": "Приостановлено",
+                    "zh-TW": "暫停",
+                    "zh-Hans": "暂停",
+                    "zh-Hant": "暫停"
+                },
+                "value": [1]
+            }]
+        },
+        "state": {
+            "dps": 203,
+            "desc": {
+                "en": "State",
+                "zh": "状态"
+            },
+            "value": [{
+                "desc": {
+                    "de": "Standby...",
+                    "en": "Standing by...",
+                    "es": "Activando estado de espera...",
+                    "fr": "Mise en veille...",
+                    "it": "In attesa...",
+                    "ja": "スタンバイ中...",
+                    "ko": "대기 중",
+                    "ru": "Режим ожидания...",
+                    "zh-TW": "待機中",
+                    "zh-Hans": "待机中",
+                    "zh-Hant": "待機中"
+                },
+                "value": [1]
+            },
+            {
+                "desc": {
+                    "de": "Ladungserkennung...",
+                    "en": "Weighing...",
+                    "es": "Ajustando peso...",
+                    "fr": "Pesage...",
+                    "it": "Pesatura in corso...",
+                    "ja": "計量中...",
+                    "ko": "무게 측정 중",
+                    "ru": "Взвешивание...",
+                    "zh-TW": "稱重中",
+                    "zh-Hans": "称重中",
+                    "zh-Hant": "稱重中"
+                },
+                "value": [2]
+            },
+            {
+                "desc": {
+                    "de": "Einweichen...",
+                    "en": "Soaking...",
+                    "es": "En remojo...",
+                    "fr": "Trempage...",
+                    "it": "Ammollo in corso...",
+                    "ja": "つけおき洗い中...",
+                    "ko": "불림 중",
+                    "ru": "Замачивание...",
+                    "zh-TW": "浸泡中",
+                    "zh-Hans": "浸泡中",
+                    "zh-Hant": "浸泡中"
+                },
+                "value": [3]
+            },
+            {
+                "desc": {
+                    "de": "Waschen...",
+                    "en": "Washing...",
+                    "es": "Lavando...",
+                    "fr": "Lavage...",
+                    "it": "Lavaggio in corso...",
+                    "ja": "洗い中...",
+                    "ko": "세탁 중",
+                    "ru": "Стирка...",
+                    "zh-TW": "洗衣中",
+                    "zh-Hans": "洗涤中",
+                    "zh-Hant": "洗衣中"
+                },
+                "value": [4]
+            },
+            {
+                "desc": {
+                    "de": "Spülen...",
+                    "en": "Rinsing...",
+                    "es": "Aclarando...",
+                    "fr": "Rinçage...",
+                    "it": "Risciacquo in corso...",
+                    "ja": "すすぎ中...",
+                    "ko": "헹굼 중",
+                    "ru": "Полоскание...",
+                    "zh-TW": "漂洗中",
+                    "zh-Hans": "漂洗中",
+                    "zh-Hant": "漂洗中"
+                },
+                "value": [5]
+            },
+            {
+                "desc": {
+                    "de": "Schleudern...",
+                    "en": "Spinning...",
+                    "es": "Centrifugando...",
+                    "fr": "Essorage...",
+                    "it": "Centrifuga in corso...",
+                    "ja": "脱水中...",
+                    "ko": "탈수 중",
+                    "ru": "Отжим...",
+                    "zh-TW": "脫水中",
+                    "zh-Hans": "脱水中",
+                    "zh-Hant": "脫水中"
+                },
+                "value": [6]
+            },
+            {
+                "desc": {
+                    "de": "Trocknen...",
+                    "en": "Drying...",
+                    "es": "Secando...",
+                    "fr": "Séchage...",
+                    "it": "Asciugatura in corso...",
+                    "ja": "乾燥中...",
+                    "ko": "건조 중",
+                    "ru": "Сушка...",
+                    "zh-TW": "烘乾中",
+                    "zh-Hans": "烘干中",
+                    "zh-Hant": "烘乾中"
+                },
+                "value": [7]
+            },
+            {
+                "desc": {
+                    "de": "Kühlen...",
+                    "en": "Cooling...",
+                    "es": "Enfriando...",
+                    "fr": "Refroidissement...",
+                    "it": "Raffreddamento in corso...",
+                    "zh-Hans": "冷却中"
+                },
+                "value": [8]
+            },
+            {
+                "desc": {
+                    "de": "Verzögern aktiv",
+                    "en": "Under Delay Start",
+                    "es": "Inicio diferido activado",
+                    "fr": "Départ différé en cours d’exécution",
+                    "it": "In ritarda avvio",
+                    "ja": "スタート予約の設定済み",
+                    "ko": "예약 중",
+                    "ru": "Включен отложенный старт",
+                    "zh-TW": "預約中",
+                    "zh-Hans": "预约中",
+                    "zh-Hant": "預約中"
+                },
+                "value": [9]
+            },
+            {
+                "desc": {
+                    "de": "Fertig",
+                    "en": "Done",
+                    "es": "Finalizado",
+                    "fr": "Terminé",
+                    "it": "Fatto",
+                    "ja": "完了",
+                    "ko": "세탁 완료",
+                    "ru": "Завершено",
+                    "zh-TW": "洗衣完成",
+                    "zh-Hans": "洗衣完成",
+                    "zh-Hant": "洗衣完成"
+                },
+                "value": [10]
+            },
+            {
+                "desc": {
+                    "de": "Upgrade...",
+                    "en": "Upgrading...",
+                    "es": "Actualizando...",
+                    "fr": "Mise à niveau...",
+                    "it": "Aggiornamento in corso...",
+                    "ja": "アップグレード中です...",
+                    "ko": "업그레이드 중",
+                    "ru": "Обновление...",
+                    "zh-TW": "升級中",
+                    "zh-Hans": "升级中",
+                    "zh-Hant": "升級中"
+                },
+                "value": [11]
+            },
+            {
+                "desc": {
+                    "de": "Nachbehandlung",
+                    "en": "Taking Care",
+                    "es": "Cuidados",
+                    "fr": "Lavage en cours",
+                    "it": "Cura in corso",
+                    "ja": "アフターケアの実行中",
+                    "ko": "보관 중",
+                    "ru": "Уход",
+                    "zh-TW": "託管中",
+                    "zh-Hans": "托管中",
+                    "zh-Hant": "託管中"
+                },
+                "value": [12]
+            },
+            {
+                "desc": {
+                    "de": "Nachbehandlung steht aus",
+                    "en": "Pending Aftercare",
+                    "es": "Tratamiento posterior de la colada pendiente",
+                    "fr": "Soin ultérieur en attente",
+                    "it": "Cura bucato in attesa",
+                    "ja": "アフターケア待ち",
+                    "ko": "스마트 보관 대기",
+                    "ru": "Ожидается последующий уход",
+                    "zh-TW": "等待託管",
+                    "zh-Hans": "等待托管",
+                    "zh-Hant": "等待託管"
+                },
+                "value": [13]
+            },
+            {
+                "desc": {
+                    "zh-Hans" : "蒸汽护理中",
+                    "en" : "Steam Care in progress",
+                    "ar" : "خدمة العناية بالبخار قيد العمل",
+                    "de" : "Dampfpflege läuft",
+                    "es-LA" : "Steam Care en curso",
+                    "es" : "Limpieza a vapor en curso",
+                    "fr" : "Soin vapeur en cours",
+                    "he" : "מתבצע ניקוי באדים",
+                    "id" : "Perawatan Uap sedang berlangsung",
+                    "it" : "Cura con vapore in corso",
+                    "ja" : "スチームケアの進行中",
+                    "ko" : "스팀 케어",
+                    "ms" : "Penjagaan Stim sedang berjalan",
+                    "pl" : "Trwa program Steam Care",
+                    "pt" : "Tratamento de vapor em curso",
+                    "ro" : "Îngrijire cu aburi în curs",
+                    "ru" : "Обработка паром в процессе",
+                    "th" : "กำลังดูแลผ้าด้วยไอน้ำ",
+                    "tr" : "Buharlı Bakım devam ediyor",
+                    "uk" : "Триває обробка парою",
+                    "vi" : "Đang chạy chế độ Steam Care (Giặt bằng hơi nước)",
+                    "zh-Hant" : "蒸汽保養"
+                },
+                "value": [14]
+            },
+            {
+                "desc": {
+                    "zh-Hans" : "除垢中",
+                    "en" : "Descaling",
+                    "ar" : "إزالة الرواسب",
+                    "de" : "Entkalken",
+                    "es-LA" : "Eliminando sarro",
+                    "es" : "Descalcificación en curso",
+                    "fr" : "Détartrage",
+                    "he" : "מתבצעת הסרת אבנית",
+                    "id" : "Penghilangan Kerak",
+                    "it" : "Decalcificazione",
+                    "ja" : "スケール除去の実行中",
+                    "ko" : "먼지 제거 중",
+                    "ms" : "Penyahkerakan",
+                    "pl" : "Usuwanie kamienia",
+                    "pt" : "Remoção de calcário",
+                    "ro" : "Detartrare",
+                    "ru" : "Очистка от накипи",
+                    "th" : "กำลังล้างคราบตะกรัน",
+                    "tr" : "Kireç temizliği",
+                    "uk" : "Очищення від накипу",
+                    "vi" : "Đang tẩy cặn",
+                    "zh-Hant" : "除垢中"
+                },
+                "value": [15]
+            },
+            {
+                "desc": {
+                    "zh-Hans" : "等待取衣",
+                    "en" : "Waiting to transfer laundry",
+                    "ar" : "في انتظار نقل الغسيل",
+                    "de" : "Warten auf Übergabe der Wäsche",
+                    "es-LA" : "Esperando que se traslade el lavado",
+                    "es" : "Esperando a que se transfiera la colada",
+                    "fr" : "En attente de transfert du linge",
+                    "he" : "ממתין להעברת כביסה",
+                    "id" : "Menunggu untuk mentransfer cucian",
+                    "it" : "In attesa di trasferire la biancheria",
+                    "ja" : "洗濯物の移動待ち",
+                    "ko" : "세탁물 꺼내기 대기 중",
+                    "ms" : "Menunggu untuk memindahkan pakaian",
+                    "pl" : "Oczekiwanie na przeniesienie prania",
+                    "pt" : "A aguardar para transferir a roupa",
+                    "ro" : "Se așteaptă transferul rufelor",
+                    "ru" : "Ожидание передачи белья",
+                    "th" : "กำลังรอให้ย้ายผ้าที่ซักแล้ว",
+                    "tr" : "Çamaşır aktarımı bekleniyor",
+                    "uk" : "Очікування переміщення білизни",
+                    "vi" : "Đang chờ chuyển đồ giặt",
+                    "zh-Hant" : "等待取衣"
+                },
+                "value": [16]
+            }]
+        },
+        "ota_nfo": {
+            "dps": 10007,
+            "desc": {
+                "en": "Upgrading...",
+                "zh": "升级中"
+            },
+            "value": [{
+                "desc": {
+                    "de": "Upgrade...",
+                    "en": "Upgrading...",
+                    "es": "Actualizando...",
+                    "fr": "Mise à niveau...",
+                    "it": "Aggiornamento in corso...",
+                    "ja": "アップグレード中です...",
+                    "ko": "업그레이드 중",
+                    "ru": "Обновление...",
+                    "zh-TW": "升級中",
+                    "zh-Hans": "升级中",
+                    "zh-Hant": "升級中"
+                },
+                "value": ["DOWNLOADING", "DOWNLOADED", "WAIT_INSTALL", "INSTALLING", "INSTALLED"]
+            }]
+        },
+        "program": {
+            "dps": 205,
+            "desc": {
+                "en": "program",
+                "zh": "程序"
+            },
+            "value": [{
+                "desc": {
+                    "en": "Standard",
+                    "zh-Hans": "标准"
+                },
+                "value": [1]
+            },
+            {
+                "desc": {
+                    "en": "Quick",
+                    "zh-Hans": "快速"
+                },
+                "value": [2]
+            },
+            {
+                "desc": {
+                    "en": "Sanitize",
+                    "zh-Hans": "除菌螨"
+                },
+                "value": [3]
+            },
+            {
+                "desc": {
+                    "en": "Wool",
+                    "zh-Hans": "羊毛"
+                },
+                "value": [4]
+            },
+            {
+                "desc": {
+                    "en": "Air Refresh",
+                    "zh-Hans": "空气洗"
+                },
+                "value": [5]
+            },
+            {
+                "desc": {
+                    "en": "Custom",
+                    "zh-Hans": "自定义"
+                },
+                "value": [6]
+            },
+            {
+                "desc": {
+                    "en": "Bedding",
+                    "zh-Hans": "家纺"
+                },
+                "value": [7]
+            },
+            {
+                "desc": {
+                    "en": "Down",
+                    "zh-Hans": "羽绒"
+                },
+                "value": [8]
+            },
+            {
+                "desc": {
+                    "en": "Silk",
+                    "zh-Hans": "丝绸"
+                },
+                "value": [9]
+            },
+            {
+                "desc": {
+                    "en": "Rinse+Spin",
+                    "zh-Hans": "漂+脱"
+                },
+                "value": [10]
+            },
+            {
+                "desc": {
+                    "en": "Spin",
+                    "zh-Hans": "单脱水"
+                },
+                "value": [11]
+            },
+            {
+                "desc": {
+                    "en": "Drum Clean",
+                    "zh-Hans": "筒自洁"
+                },
+                "value": [12]
+            },
+            {
+                "desc": {
+                    "en": "Baby Care",
+                    "zh-Hans": "婴童"
+                },
+                "value": [13]
+            },
+            {
+                "desc": {
+                    "en": "Anti-allergen",
+                    "zh-Hans": "防过敏"
+                },
+                "value": [14]
+            },
+            {
+                "desc": {
+                    "en": "Sportswear",
+                    "zh-Hans": "运动"
+                },
+                "value": [15]
+            },
+            {
+                "desc": {
+                    "en": "Night",
+                    "zh-Hans": "夜间"
+                },
+                "value": [16]
+            },
+            {
+                "desc": {
+                    "en": "New Clothes",
+                    "zh-Hans": "新衣"
+                },
+                "value": [17]
+            },
+            {
+                "desc": {
+                    "en": "Shirts",
+                    "zh-Hans": "衬衣"
+                },
+                "value": [18]
+            },
+            {
+                "desc": {
+                    "en": "Synthetics",
+                    "zh-Hans": "化纤"
+                },
+                "value": [19]
+            },
+            {
+                "desc": {
+                    "en": "Underwear",
+                    "zh-Hans": "内衣"
+                },
+                "value": [20]
+            },
+            {
+                "desc": {
+                    "en": "Gentle",
+                    "zh-Hans": "轻柔"
+                },
+                "value": [21]
+            },
+            {
+                "desc": {
+                    "en": "Intensive",
+                    "zh-Hans": "强力"
+                },
+                "value": [22]
+            },
+            {
+                "desc": {
+                    "en": "Cotton/Linen",
+                    "zh-Hans": "棉麻"
+                },
+                "value": [23]
+            },
+            {
+                "desc": {
+                    "en": "Season",
+                    "zh-Hans": "换季"
+                },
+                "value": [24]
+            },
+            {
+                "desc": {
+                    "en": "Warming",
+                    "zh-Hans": "暖衣"
+                },
+                "value": [25]
+            },
+            {
+                "desc": {
+                    "en": "Bra",
+                    "zh-Hans": "Bra"
+                },
+                "value": [26]
+            },
+            {
+                "desc": {
+                    "en": "Panties",
+                    "zh-Hans": "内裤"
+                },
+                "value": [27]
+            },
+            {
+                "desc": {
+                    "en": "Boiling Wash",
+                    "zh-Hans": "煮洗"
+                },
+                "value": [28]
+            },
+            {
+                "desc": {
+                    "en": "Socks",
+                    "zh-Hans": "袜子"
+                },
+                "value": [30]
+            },
+            {
+                "desc": {
+                    "en": "Towels",
+                    "zh-Hans": "毛巾"
+                },
+                "value": [31]
+            },
+            {
+                "desc": {
+                    "en": "Anti-Mite",
+                    "zh-Hans": "除螨"
+                },
+                "value": [32]
+            },
+            {
+                "desc": {
+                    "en": "ECO 40-60",
+                    "zh-Hans": "ECO 40-60"
+                },
+                "value": [33]
+            },
+            {
+                "desc": {
+                    "en": "20℃",
+                    "zh-Hans": "20℃"
+                },
+                "value": [34]
+            },
+            {
+                "desc": {
+                    "en": "T-shirts",
+                    "zh-Hans": "T恤"
+                },
+                "value": [35]
+            },
+            {
+                "desc": {
+                    "en": "Stain Removal",
+                    "zh-Hans": "特渍"
+                },
+                "value": [36]
+            }]
+        },
+        "shutdown": {
+            "dps": 202,
+            "desc": {
+                "en": "Shutdown",
+                "zh": "已关机"
+            },
+            "value": [{
+                "desc": {
+                    "en": "Standby...",
+                    "zh-Hans": "开机"
+                },
+                "value": [0]
+            },
+            {
+                "desc": {
+                    "de": "Ausgeschaltet",
+                    "en": "Shutdown",
+                    "es": "Apagado",
+                    "fr": "Éteint",
+                    "it": "Spento",
+                    "ja": "電源オフ",
+                    "ko": "전원 끔",
+                    "ru": "Выключено",
+                    "zh-TW": "已關機",
+                    "zh-Hans": "已关机",
+                    "zh-Hant": "已關機"
+                },
+                "value": [1]
+            }]
+        },
+        "countdown": {
+            "dps": 217
+        },
+        "washing_left": {
+            "dps": 218
+        }
+    }
+}

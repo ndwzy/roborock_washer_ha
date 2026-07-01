@@ -1,0 +1,94 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Roborock Washer",
+        "description": "Enter your Roborock account credentials to log in. The Client ID must be extracted from the Roborock app's login request header (header_clientid) via packet capture. Leaving it empty or entering a random value will trigger two-factor authentication and login will fail.",
+        "data": {
+          "country": "Country/Region",
+          "mobile": "Phone Number",
+          "password": "Password",
+          "client_id": "Client ID (extract from Roborock app header_clientid via packet capture)"
+        }
+      },
+      "devices": {
+        "title": "Select Devices",
+        "description": "Found {device_count} device(s). Select the devices you want to add.",
+        "data": {
+          "selected_devices": "Select devices"
+        }
+      }
+    },
+    "error": {
+      "missing_fields": "Please fill in all required fields",
+      "login_failed": "Login failed, please check your account and password",
+      "need_2fa": "Server requires two-factor authentication. Please capture the login request from the Roborock app (using Stream/Charles/mitmproxy), extract the header_clientid field, and fill it into the Client ID field in the config page, then retry.",
+      "discovery_failed": "Device discovery failed",
+      "no_devices_found": "No devices found",
+      "no_device_selected": "Please select at least one device"
+    },
+    "abort": {
+      "already_configured": "This account is already configured"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Roborock Washer Options",
+        "menu_options": {
+          "account": "Account Settings",
+          "devices": "Device Filter",
+          "entities": "Entity Filter",
+          "plugin": "Plugin Management"
+        }
+      },
+      "account": {
+        "title": "Account Settings",
+        "description": "Modify your login credentials. Will re-login after submitting. The Client ID must be extracted from the Roborock app's login request header (header_clientid) via packet capture.",
+        "data": {
+          "country": "Country/Region",
+          "mobile": "Phone Number",
+          "password": "Password",
+          "client_id": "Client ID (extract via packet capture)"
+        }
+      },
+      "devices": {
+        "title": "Device Filter",
+        "description": "Select the devices you want to include.",
+        "data": {
+          "selected_devices": "Select devices"
+        }
+      },
+      "entities": {
+        "title": "Entity Filter",
+        "description": "Select a device to manage its entities.",
+        "data": {
+          "device_duid": "Select device"
+        }
+      },
+      "entity_select": {
+        "title": "Entity Filter",
+        "description": "Entities for device {device_name}. Uncheck to disable.",
+        "data": {
+          "enabled_entities": "Enabled entities"
+        }
+      },
+      "plugin": {
+        "title": "Plugin Management",
+        "description": "Manage plugin settings.",
+        "data": {
+          "verify_signature": "Verify plugin signature"
+        }
+      }
+    },
+    "error": {
+      "login_failed": "Login failed, please check your account and password",
+      "need_2fa": "Server requires two-factor authentication. Please capture the login request from the Roborock app (using Stream/Charles/mitmproxy), extract the header_clientid field, and fill it into the Client ID field in the config page, then retry.",
+      "discovery_failed": "Device discovery failed",
+      "no_devices_found": "No devices found"
+    },
+    "abort": {
+      "no_devices": "No devices found"
+    }
+  }
+}

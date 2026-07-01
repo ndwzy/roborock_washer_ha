@@ -1,0 +1,97 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "石头洗衣机",
+        "description": "请输入您的石头科技账号信息以登录。客户端 ID 需要通过抓包从石头科技 App 的登录请求头 header_clientid 中提取，留空或随意填写会导致服务器要求二次验证而无法登录。",
+        "data": {
+          "country": "国家/地区",
+          "mobile": "手机号",
+          "password": "密码",
+          "client_id": "客户端 ID（通过抓包从石头科技 App 请求头 header_clientid 提取）"
+        }
+      },
+      "devices": {
+        "title": "选择设备",
+        "description": "发现了 {device_count} 台设备，请选择要接入的设备。",
+        "data": {
+          "selected_devices": "选择设备"
+        }
+      }
+    },
+    "error": {
+      "missing_fields": "请填写所有必填字段",
+      "login_failed": "登录失败，请检查账号和密码",
+      "need_2fa": "服务器要求二次验证。请通过抓包（如 Stream/Charles/mitmproxy）从石头科技 App 登录请求头中提取 header_clientid 字段，填入配置页面的「客户端 ID」后重试。",
+      "discovery_failed": "设备发现失败",
+      "no_devices_found": "未找到任何设备",
+      "no_device_selected": "请至少选择一台设备"
+    },
+    "abort": {
+      "already_configured": "该账号已配置"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "石头洗衣机选项",
+        "menu_options": {
+          "account": "账号设置",
+          "devices": "设备筛选",
+          "entities": "实体筛选",
+          "plugin": "插件管理"
+        }
+      },
+      "account": {
+        "title": "账号设置",
+        "description": "修改登录凭据，提交后将重新登录。客户端 ID 需要通过抓包从石头科技 App 的登录请求头 header_clientid 中提取。",
+        "data": {
+          "country": "国家/地区",
+          "mobile": "手机号",
+          "password": "密码",
+          "client_id": "客户端 ID（通过抓包提取）"
+        }
+      },
+      "devices": {
+        "title": "设备筛选",
+        "description": "选择要接入的设备。",
+        "data": {
+          "selected_devices": "选择设备"
+        }
+      },
+      "entities": {
+        "title": "实体筛选",
+        "description": "选择要管理的设备，或勾选跳过直接完成配置。",
+        "data": {
+          "device_duid": "选择设备",
+          "skip_entity_select": "跳过实体筛选，直接完成"
+        }
+      },
+      "entity_select": {
+        "title": "实体筛选",
+        "description": "设备 {device_name} 的实体列表，取消勾选可禁用对应实体。",
+        "data": {
+          "enabled_entities": "启用的实体"
+        }
+      },
+      "plugin": {
+        "title": "插件管理",
+        "description": "管理插件设置。",
+        "data": {
+          "verify_signature": "验证插件签名"
+        }
+      }
+    },
+    "error": {
+      "login_failed": "登录失败，请检查账号和密码",
+      "need_2fa": "服务器要求二次验证。请通过抓包（如 Stream/Charles/mitmproxy）从石头科技 App 登录请求头中提取 header_clientid 字段，填入配置页面的「客户端 ID」后重试。",
+      "discovery_failed": "设备发现失败",
+      "no_devices_found": "未找到任何设备",
+      "no_device_selected": "请至少选择一台设备"
+    },
+    "abort": {
+      "no_devices": "未找到任何设备",
+      "device_not_found": "设备查找失败，请重试或重新加载集成"
+    }
+  }
+}
