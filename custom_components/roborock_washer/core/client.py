@@ -1104,7 +1104,7 @@ class RoborockClient:
 
     # ==================== 组合启动命令 ====================
 
-    def build_start_command(self, device: RoborockDevice) -> dict:
+    def build_start_command(self, device: RoborockDevice, mode: int = None, program: int = None) -> dict:
         """构建组合启动命令 (DP200+DP204+DP205 + 设备状态中的可选参数)。
 
         模拟 JS 插件 DPM.startWith 的批量发送行为。
@@ -1115,11 +1115,14 @@ class RoborockClient:
         dp_definitions.DPM_CACHE_FIELD_TO_DP 映射转换），
         插件不可用时回退到内置完整列表。
 
-        参数值来源: 设备的 DP 缓存中当前报告的 DP 值，
-        与 APP 的 DPM.cache 机制一致。
+        参数值来源:
+        - Mode/Program: 传入的参数值（从 HA 实体当前状态读取）
+        - 可选参数: 设备的 DP 缓存中当前报告的 DP 值
 
         Args:
             device: RoborockDevice 实例
+            mode: 模式值 (DP 204)，None 时从设备状态读取
+            program: 程序值 (DP 205)，None 时从设备状态读取
 
         Returns:
             {dp_id_str: value} 格式的命令字典
@@ -1128,14 +1131,20 @@ class RoborockClient:
 
         command = {"200": 1}  # DP200: Start
 
-        # DP 204: Mode — 从设备当前状态读取，默认 Wash(1)
-        mode_val = device.get_dp_value("204")
-        command["204"] = mode_val if mode_val is not None else 1
+        # DP 204: Mode — 优先使用传入参数，否则从设备状态读取
+        if mode is not None:
+            command["204"] = mode
+        else:
+            mode_val = device.get_dp_value("204")
+            command["204"] = mode_val if mode_val is not None else 1
 
-        # DP 205: Program — 从设备当前状态读取
-        prog_val = device.get_dp_value("205")
-        if prog_val is not None:
-            command["205"] = prog_val
+        # DP 205: Program — 优先使用传入参数，否则从设备状态读取
+        if program is not None:
+            command["205"] = program
+        else:
+            prog_val = device.get_dp_value("205")
+            if prog_val is not None:
+                command["205"] = prog_val
 
         # 可选参数: 优先从插件获取 DP 列表，回退到内置定义
         optional_dps = get_start_optional_dps(device.plugin_data)
@@ -1147,7 +1156,7 @@ class RoborockClient:
         _LOGGER.info("组合启动命令: %s -> %s", device.name, command)
         return command
 
-    async def async_start_wash(self, device: RoborockDevice) -> bool:
+    async def async_start_wash(self, device: RoborockDevice, mode: int = None, program: int = None) -> bool:
         """启动洗涤 - 发送组合 DP 命令，MQTT 优先。
 
         参考 washer_dps_manager.js 的 startWith 方法，
@@ -1158,11 +1167,13 @@ class RoborockClient:
 
         Args:
             device: RoborockDevice 实例
+            mode: 模式值 (DP 204)，None 时从设备状态读取
+            program: 程序值 (DP 205)，None 时从设备状态读取
 
         Returns:
             True 表示发送成功
         """
-        command = self.build_start_command(device)
+        command = self.build_start_command(device, mode=mode, program=program)
         duid = device.duid
 
         # MQTT 优先（与 APP 的 DPM.publishDps 路径一致）

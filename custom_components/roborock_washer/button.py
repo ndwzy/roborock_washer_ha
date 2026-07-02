@@ -85,6 +85,77 @@ class StartButton(RoborockEntity, ButtonEntity):
         self._attr_unique_id = f"{device.duid}_start"
         self._attr_name = f"{device.name} 启动"
 
+    def _get_current_mode_and_program(self) -> tuple[int | None, int | None]:
+        """从 HA 实体状态获取当前模式和程序值。
+
+        遍历所有已注册的实体，找到对应设备的 mode (DP 204) 和 program (DP 205) 选择器，
+        返回它们的当前值（数值）。
+
+        Returns:
+            (mode_value, program_value) 元组，找不到时返回 None
+        """
+        mode_val = None
+        prog_val = None
+
+        # 从 entity registry 获取该设备的所有实体
+        entity_registry = self.hass.data.get("entity_registry")
+        if entity_registry:
+            entries = entity_registry.entities.get_entries_for_device_id(self._device.duid)
+            for entry in entries:
+                # 检查是否是选择器实体
+                if entry.platform == DOMAIN and entry.original_device_class == "select":
+                    entity = self.hass.states.get(entry.entity_id)
+                    if entity:
+                        # 从 entity_id 推断 DP ID
+                        # entity_id 格式: select.{duid}_{dp_id}
+                        parts = entry.entity_id.split("_")
+                        if len(parts) >= 2:
+                            dp_id = parts[-1]
+                            if dp_id == "204":
+                                # 从选项 label 反查 value
+                                mode_val = self._get_select_value(entity.state, "204")
+                            elif dp_id == "205":
+                                prog_val = self._get_select_value(entity.state, "205")
+
+        # 如果 registry 方式没找到，尝试直接从设备状态获取
+        if mode_val is None:
+            mode_val = self._device.get_dp_value("204")
+        if prog_val is None:
+            prog_val = self._device.get_dp_value("205")
+
+        return mode_val, prog_val
+
+    def _get_select_value(self, state_str: str, dp_id: str) -> int | None:
+        """从选择器状态的 label 反查 value。
+
+        Args:
+            state_str: 实体状态字符串（选项 label）
+            dp_id: DP ID
+
+        Returns:
+            对应的数值，找不到时返回 None
+        """
+        if not state_str or state_str == "unknown" or state_str == "unavailable":
+            return None
+
+        # 从设备属性中查找选项映射
+        for attr in self._device.attributes:
+            if attr.dp_id == dp_id and attr.options:
+                for opt in attr.options:
+                    if opt.get("label") == state_str:
+                        return opt.get("value")
+
+        # 回退到内置枚举
+        from .core.dp_definitions import DPMode, DPProgram
+        enum_map = {"204": DPMode, "205": DPProgram}
+        enum_class = enum_map.get(dp_id)
+        if enum_class:
+            for val, name in enum_class.NAMES.items():
+                if name == state_str:
+                    return val
+
+        return None
+
     async def async_press(self) -> None:
         """按下按钮时发送组合启动命令（MQTT 优先）。
 
@@ -94,13 +165,21 @@ class StartButton(RoborockEntity, ButtonEntity):
 
         命令构建由 client.build_start_command() 完成，
         包含 DP 200 + 204 + 205 + 设备状态中的可选参数。
+        Mode 和 Program 从 HA 实体当前状态读取（与 GUI 一致）。
         """
         client = self.hass.data.get(DOMAIN, {}).get("client")
         if not client:
             _LOGGER.error("客户端不可用，无法发送启动命令")
             return
 
-        await client.async_start_wash(self._device)
+        # 从 HA 实体状态获取当前 Mode 和 Program（与 GUI 一致）
+        mode, program = self._get_current_mode_and_program()
+        _LOGGER.info(
+            "启动按钮: %s - 当前模式=%s, 程序=%s",
+            self._device.name, mode, program
+        )
+
+        await client.async_start_wash(self._device, mode=mode, program=program)
 
 
 class StopButton(RoborockEntity, ButtonEntity):
