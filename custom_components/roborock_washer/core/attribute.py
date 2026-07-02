@@ -175,17 +175,24 @@ def _build_select_options(dp_id: str, enum_class, plugin_data) -> list:
                     if not desc:
                         desc = name
                     options.append({"value": value, "label": desc})
-                return options
-            # 插件枚举全部为 None，回退到内置枚举
-            _LOGGER.warning(
-                "DP %s 插件枚举全部缺少值定义，回退到内置枚举",
-                dp_id,
-            )
+            else:
+                # 插件枚举全部为 None，回退到内置枚举
+                _LOGGER.warning(
+                    "DP %s 插件枚举全部缺少值定义，回退到内置枚举",
+                    dp_id,
+                )
 
-    # 回退到内置枚举
-    if hasattr(enum_class, "NAMES"):
+    # 回退到内置枚举（仅当插件未提供选项时）
+    if not options and hasattr(enum_class, "NAMES"):
         for value, name in sorted(enum_class.NAMES.items()):
             options.append({"value": value, "label": name})
+
+    # DPSpin 特殊处理：使用从 Bundle 提取的 RPM 值作为标签
+    if dp_id == "209" and options and plugin_data and plugin_data.dp_spin_display_map:
+        for opt in options:
+            rpm = plugin_data.dp_spin_display_map.get(opt["value"])
+            if rpm is not None:
+                opt["label"] = "无脱水" if rpm == 0 else f"{rpm} RPM"
 
     return options
 

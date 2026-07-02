@@ -188,7 +188,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await client.async_send_device_command(duid, command)
             return
         except Exception as http_err:
-            _LOGGER.warning("HTTP 发送失败: %s，尝试 MQTT 备选", http_err)
+            _LOGGER.info("HTTP 发送失败: %s，尝试 MQTT 备选", http_err)
 
         # MQTT 备选
         if client.mqtt and client.mqtt.connected:

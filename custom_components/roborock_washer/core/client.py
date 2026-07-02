@@ -575,7 +575,7 @@ class RoborockClient:
 
             # 处理 401
             if resp.status == 401 and not _is_retry:
-                _LOGGER.warning("收到 401 (url=%s)，尝试刷新会话", url)
+                _LOGGER.info("收到 401 (url=%s)，尝试刷新会话", url)
                 if await self.async_refresh_session():
                     # 重新生成请求头并重试
                     if use_hawk:
@@ -592,7 +592,7 @@ class RoborockClient:
 
             # 非 200 HTTP 状态码警告
             if resp.status != 200:
-                _LOGGER.warning(
+                _LOGGER.info(
                     "HTTP 状态码异常: %s %s -> %d, body=%s",
                     method, url, resp.status, resp_text[:500],
                 )
@@ -807,7 +807,7 @@ class RoborockClient:
         # 首次连接
         if not await self._async_create_and_connect_mqtt():
             # 首次连接失败，可能是缓存的 rriot 过期，尝试刷新会话后重连
-            _LOGGER.warning("MQTT 首次连接失败，尝试刷新会话后重连...")
+            _LOGGER.info("MQTT 首次连接失败，尝试刷新会话后重连...")
             try:
                 refreshed = await self.async_refresh_session()
             except Exception as e:
@@ -879,7 +879,7 @@ class RoborockClient:
 
         此方法在 HA 事件循环中执行（通过 call_soon_threadsafe）。
         """
-        _LOGGER.warning("MQTT 认证失败，正在刷新会话...")
+        _LOGGER.info("MQTT 认证失败，正在刷新会话...")
 
         # 停止当前 MQTT 客户端
         if self._mqtt:
@@ -1104,31 +1104,26 @@ class RoborockClient:
 
     # ==================== 组合启动命令 ====================
 
-    def build_start_command(self, device: RoborockDevice, mode: int = None, program: int = None) -> dict:
-        """构建组合启动命令 (DP200+DP204+DP205 + 设备状态中的可选参数)。
+    def build_start_command(self, device: RoborockDevice, mode: int = None, program: int = None, optional_params: dict = None) -> dict:
+        """构建组合启动命令 (DP200+DP204+DP205 + 可选参数)。
 
         模拟 JS 插件 DPM.startWith 的批量发送行为。
         逆向发现 App 的 startWith 总是发送 Start/Mode/Program，
         其余参数仅在非 null 时才包含。
 
-        可选参数 DP 列表优先从插件 dpm_cache_fields 获取（通过
-        dp_definitions.DPM_CACHE_FIELD_TO_DP 映射转换），
-        插件不可用时回退到内置完整列表。
-
         参数值来源:
         - Mode/Program: 传入的参数值（从 HA 实体当前状态读取）
-        - 可选参数: 设备的 DP 缓存中当前报告的 DP 值
+        - 可选参数: 传入的 optional_params 字典，或从设备状态读取
 
         Args:
             device: RoborockDevice 实例
             mode: 模式值 (DP 204)，None 时从设备状态读取
             program: 程序值 (DP 205)，None 时从设备状态读取
+            optional_params: 可选参数字典 {dp_id: value}，None 时从设备状态读取
 
         Returns:
             {dp_id_str: value} 格式的命令字典
         """
-        from .dp_definitions import get_start_optional_dps
-
         command = {"200": 1}  # DP200: Start
 
         # DP 204: Mode — 优先使用传入参数，否则从设备状态读取
@@ -1146,12 +1141,20 @@ class RoborockClient:
             if prog_val is not None:
                 command["205"] = prog_val
 
-        # 可选参数: 优先从插件获取 DP 列表，回退到内置定义
-        optional_dps = get_start_optional_dps(device.plugin_data)
-        for dp_id in optional_dps:
-            val = device.get_dp_value(dp_id)
-            if val is not None:
-                command[dp_id] = val
+        # 可选参数: 优先使用传入的参数，否则从设备状态读取
+        if optional_params is not None:
+            # 使用传入的可选参数（从 HA 实体状态收集）
+            for dp_id, val in optional_params.items():
+                if val is not None:
+                    command[dp_id] = val
+        else:
+            # 从设备状态读取可选参数
+            from .dp_definitions import get_start_optional_dps
+            optional_dps = get_start_optional_dps(device.plugin_data)
+            for dp_id in optional_dps:
+                val = device.get_dp_value(dp_id)
+                if val is not None:
+                    command[dp_id] = val
 
         _LOGGER.info("组合启动命令: %s -> %s", device.name, command)
         return command
@@ -1174,6 +1177,21 @@ class RoborockClient:
             True 表示发送成功
         """
         command = self.build_start_command(device, mode=mode, program=program)
+        return await self.async_send_start_command(device, command)
+
+    async def async_send_start_command(self, device: RoborockDevice, command: dict) -> bool:
+        """发送启动命令 — MQTT 优先（与 APP 路径一致），HTTP 备选。
+
+        设备固件要求 start(DP200) 通过 MQTT publishDps 才能生效，
+        HTTP API 虽能送达但设备可能不会真正启动。
+
+        Args:
+            device: RoborockDevice 实例
+            command: 启动命令字典
+
+        Returns:
+            True 表示发送成功
+        """
         duid = device.duid
 
         # MQTT 优先（与 APP 的 DPM.publishDps 路径一致）
@@ -1182,7 +1200,7 @@ class RoborockClient:
             if mqtt_ok:
                 _LOGGER.info("启动命令已通过 MQTT 发送: %s", duid)
                 return True
-            _LOGGER.warning("MQTT 发送失败，回退到 HTTP API")
+            _LOGGER.info("MQTT 发送失败，回退到 HTTP API")
 
         # HTTP 备选
         try:

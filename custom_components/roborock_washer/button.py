@@ -85,45 +85,113 @@ class StartButton(RoborockEntity, ButtonEntity):
         self._attr_unique_id = f"{device.duid}_start"
         self._attr_name = f"{device.name} 启动"
 
-    def _get_current_mode_and_program(self) -> tuple[int | None, int | None]:
-        """从 HA 实体状态获取当前模式和程序值。
+    def _get_current_params_from_entities(self) -> tuple[int | None, int | None, dict]:
+        """从 HA 实体状态获取当前所有参数值。
 
-        遍历所有已注册的实体，找到对应设备的 mode (DP 204) 和 program (DP 205) 选择器，
-        返回它们的当前值（数值）。
+        遍历所有已注册的实体，找到对应设备的选择器，
+        返回 mode、program 和可选参数的当前值。
 
         Returns:
-            (mode_value, program_value) 元组，找不到时返回 None
+            (mode_value, program_value, optional_params) 元组
+            optional_params 是 {dp_id: value} 字典
         """
         mode_val = None
         prog_val = None
+        optional_params = {}
 
-        # 从 entity registry 获取该设备的所有实体
-        entity_registry = self.hass.data.get("entity_registry")
-        if entity_registry:
-            entries = entity_registry.entities.get_entries_for_device_id(self._device.duid)
-            for entry in entries:
-                # 检查是否是选择器实体
-                if entry.platform == DOMAIN and entry.original_device_class == "select":
-                    entity = self.hass.states.get(entry.entity_id)
-                    if entity:
-                        # 从 entity_id 推断 DP ID
-                        # entity_id 格式: select.{duid}_{dp_id}
-                        parts = entry.entity_id.split("_")
-                        if len(parts) >= 2:
-                            dp_id = parts[-1]
-                            if dp_id == "204":
-                                # 从选项 label 反查 value
-                                mode_val = self._get_select_value(entity.state, "204")
-                            elif dp_id == "205":
-                                prog_val = self._get_select_value(entity.state, "205")
+        # 可选参数 DP ID 列表（与 GUI 的 _START_OPTIONAL_DPS 完全一致）
+        # 只包含启动命令实际需要的参数
+        optional_dp_ids = {
+            "233",  # Soak 浸泡
+            "207",  # Temperature 温度
+            "208",  # Rinse 漂洗次数
+            "209",  # Spin 转速
+            "210",  # DryingMode 烘干模式
+            "244",  # DryCareMode 烘干护理
+            "211",  # AutoDetergent 自动投放洗涤剂
+            "212",  # AutoSoftener 自动投放柔顺剂
+        }
 
-        # 如果 registry 方式没找到，尝试直接从设备状态获取
+        # 遍历所有实体状态，找到该设备的选择器和开关
+        # 实体 ID 格式: select.{设备名}_{中文名称} 或 switch.{设备名}_{中文名称}
+        device_name_slug = self._device.name.lower().replace(" ", "_")
+        select_prefix = f"select.{device_name_slug}_"
+        switch_prefix = f"switch.{device_name_slug}_"
+        for state in self.hass.states.async_all():
+            entity_id = state.entity_id
+
+            # 处理选择器实体
+            if entity_id.startswith(select_prefix):
+                dp_id = self._get_dp_id_from_entity_id(entity_id, state)
+                if dp_id is None:
+                    continue
+                val = self._get_select_value(state.state, dp_id)
+
+                if dp_id == "204":
+                    mode_val = val
+                elif dp_id == "205":
+                    prog_val = val
+                elif dp_id in optional_dp_ids:
+                    # val 为 None 时使用 0 作为默认值
+                    optional_params[dp_id] = val if val is not None else 0
+
+            # 处理开关实体 (211, 212 自动投放)
+            elif entity_id.startswith(switch_prefix):
+                dp_id = self._get_dp_id_from_entity_id(entity_id, state)
+                if dp_id is None:
+                    continue
+                # 开关状态转换为 0/1
+                if state.state == "on":
+                    val = 1
+                elif state.state == "off":
+                    val = 0
+                else:
+                    val = None
+
+                if dp_id in optional_dp_ids:
+                    # val 为 None 时使用 0 作为默认值
+                    optional_params[dp_id] = val if val is not None else 0
+
+        # 如果实体方式没找到，尝试直接从设备状态获取
         if mode_val is None:
             mode_val = self._device.get_dp_value("204")
         if prog_val is None:
             prog_val = self._device.get_dp_value("205")
 
-        return mode_val, prog_val
+        return mode_val, prog_val, optional_params
+
+    def _get_dp_id_from_entity_id(self, entity_id: str, state) -> str | None:
+        """从 entity_id 和 state 推断 DP ID。
+
+        通过匹配 entity 的 friendly_name 与设备属性的 name 来找到对应的 DP ID。
+
+        Args:
+            entity_id: 实体 ID (如 select.h1_air_2_xi_di_mo_shi)
+            state: 实体状态对象
+
+        Returns:
+            DP ID 字符串，找不到时返回 None
+        """
+        # 从 state.attributes 获取 friendly_name
+        friendly_name = state.attributes.get("friendly_name", "")
+        if not friendly_name:
+            return None
+
+        # friendly_name 格式: "{设备名} {属性名}" (如 "H1 Air 2 洗涤模式")
+        # 移除设备名前缀，得到属性名
+        device_prefix = self._device.name + " "
+        if friendly_name.startswith(device_prefix):
+            attr_name = friendly_name[len(device_prefix):]
+        else:
+            attr_name = friendly_name
+
+        # 在设备属性中匹配 name
+        for attr in self._device.attributes:
+            if attr.name == attr_name:
+                return attr.dp_id
+
+        _LOGGER.warning("[启动调试] 无法从 friendly_name='%s' 匹配到 DP ID", friendly_name)
+        return None
 
     def _get_select_value(self, state_str: str, dp_id: str) -> int | None:
         """从选择器状态的 label 反查 value。
@@ -164,22 +232,21 @@ class StartButton(RoborockEntity, ButtonEntity):
         2. MQTT 不可用或失败时回退到 HTTP API
 
         命令构建由 client.build_start_command() 完成，
-        包含 DP 200 + 204 + 205 + 设备状态中的可选参数。
-        Mode 和 Program 从 HA 实体当前状态读取（与 GUI 一致）。
+        包含 DP 200 + 204 + 205 + 可选参数。
+        所有参数从 HA 实体当前状态读取（与 GUI 一致）。
         """
         client = self.hass.data.get(DOMAIN, {}).get("client")
         if not client:
             _LOGGER.error("客户端不可用，无法发送启动命令")
             return
 
-        # 从 HA 实体状态获取当前 Mode 和 Program（与 GUI 一致）
-        mode, program = self._get_current_mode_and_program()
-        _LOGGER.info(
-            "启动按钮: %s - 当前模式=%s, 程序=%s",
-            self._device.name, mode, program
-        )
+        # 从 HA 实体状态获取当前所有参数（与 GUI 一致）
+        mode, program, optional_params = self._get_current_params_from_entities()
 
-        await client.async_start_wash(self._device, mode=mode, program=program)
+        command = client.build_start_command(
+            self._device, mode=mode, program=program, optional_params=optional_params
+        )
+        await client.async_send_start_command(self._device, command)
 
 
 class StopButton(RoborockEntity, ButtonEntity):

@@ -54,14 +54,46 @@ class RoborockEntity(Entity):
 
     @property
     def device_info(self) -> DeviceInfo:
-        """设备信息（用于 HA 设备注册表关联）。"""
-        return DeviceInfo(
-            identifiers={(DOMAIN, self._device.duid)},
-            name=self._device.name,
-            manufacturer="Roborock",
-            model=self._device.product_id,
-            sw_version=self._device.pv,
-        )
+        """设备信息（用于 HA 设备注册表关联）。
+
+        包含设备基本信息和已加载的 Bundle 插件信息（hash、产品 ID、版本号），
+        插件信息展示在 hw_version 字段中。
+        """
+        kwargs = {
+            "identifiers": {(DOMAIN, self._device.duid)},
+            "name": self._device.name,
+            "manufacturer": "Roborock",
+            "model": self._device.product_id,
+            "sw_version": self._device.pv,
+        }
+
+        # 附加 Bundle 插件信息到 hw_version 字段
+        plugin = self._device.plugin_data
+        if plugin and plugin.hash:
+            parts = []
+            if plugin.version:
+                parts.append(f"v{plugin.version}")
+            if plugin.api_level:
+                parts.append(f"API {plugin.api_level}")
+            if plugin.product_id is not None:
+                parts.append(f"PID: {plugin.product_id}")
+            elif plugin.product_models:
+                # 从 publishConfig 提取第一个可用的产品 ID
+                for model_info in plugin.product_models.values():
+                    pid = (
+                        model_info.get("id_cn")
+                        or model_info.get("id_eu")
+                        or model_info.get("id_us")
+                    )
+                    if pid:
+                        parts.append(f"PID: {pid}")
+                        break
+            if plugin.hash:
+                parts.append(f"hash: {plugin.hash[:16]}")
+            if parts:
+                kwargs["hw_version"] = " | ".join(parts)
+
+        return DeviceInfo(**kwargs)
 
     @property
     def available(self) -> bool:

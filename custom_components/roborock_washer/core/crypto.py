@@ -285,7 +285,17 @@ class RoborockHawk:
         Args:
             server_ts: 服务端时间戳（秒）
         """
-        self._time_delta = server_ts - time.time()
+        import time
+        local_ts = time.time()
+        diff = server_ts - local_ts
+        
+        # 如果差值大于 4 小时，说明 server_ts 是北京时间（UTC+8）
+        # 需要减去 8 小时转换为 UTC
+        if abs(diff) > 3600 * 4:
+            server_ts = server_ts - 3600 * 8
+            _LOGGER.debug("[时间校正] 服务器时间戳是北京时间，已转换为 UTC")
+        
+        self._time_delta = server_ts - local_ts
 
     @staticmethod
     def _md5_lower(text: str) -> str:

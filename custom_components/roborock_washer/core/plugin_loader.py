@@ -47,7 +47,9 @@ class PluginData:
         hash: 插件 hash（如 "8f1d582973de4e41a73fc2ea305e17da"）
         bundle_path: Bundle 文件路径
         product_id: 数字产品 ID（如 357）
-        version: 插件版本号
+        version: 插件版本号（如 2286）
+        api_level: Bundle apiLevel（如 10028）
+        plugin_type: 插件类型（如 "DEVICE"）
         dp_programs: 程序枚举 {程序名: 程序值}
         dp_status: 状态枚举 {状态名: 状态值}
         dp_mode: 模式枚举 {模式名: 模式值}
@@ -66,6 +68,9 @@ class PluginData:
         self.product_id = None
         self.version = 0
         self.bundle_md5 = ""
+        self.locale = "zh-Hans"  # 插件解析语言，影响 enum_map 描述选取
+        self.api_level = 0       # Bundle apiLevel（如 10028）
+        self.plugin_type = ""    # 插件类型（如 "DEVICE"）
 
         # 从 Bundle 提取的协议常量
         self.dp_programs: Dict[str, int] = {}
@@ -97,6 +102,10 @@ class PluginData:
         # {model: {"alias": str, "target": str, "id_cn": int, "id_eu": int, ...}}
         self.product_models: Dict[str, dict] = {}
 
+        # 从 Bundle 提取的转速 RPM 映射
+        self.rotation_speed: Dict[str, int] = {}  # RotationSpeed 枚举 {name: rpm}
+        self.dp_spin_display_map: Dict[int, int] = {}  # {DPSpin值: RPM值}
+
     def get_program_options(self) -> list:
         """获取程序选项列表（用于 Select 实体）。
 
@@ -111,19 +120,27 @@ class PluginData:
             )
         ]
 
-    def get_status_name(self, status_value: int) -> str:
-        """根据状态值获取名称。
+    def get_status_name(self, status_value: int) -> Optional[str]:
+        """根据状态值获取本地化名称。
+
+        优先从 enum_map 获取本地化描述（来自 roborock.wm.json），
+        未找到时返回 None，由调用方回退到内置定义。
 
         Args:
             status_value: 状态值
 
         Returns:
-            状态名称字符串
+            本地化状态名称，未找到时返回 None
         """
-        for name, val in self.dp_status.items():
-            if val == status_value:
-                return name
-        return str(status_value)
+        # 优先从 enum_map 获取本地化描述
+        status_enums = self.enum_map.get(203, [])
+        for entry in status_enums:
+            if entry["value"] == status_value:
+                desc = entry.get("desc", "")
+                if desc:
+                    return desc
+        # 未找到本地化描述，返回 None 让调用方回退到内置定义
+        return None
 
     def get_error_description(self, error_code: int) -> dict:
         """根据错误码获取标题和详细说明。
@@ -198,6 +215,17 @@ class PluginLoader:
             for name, val in cached.dp_programs.items():
                 if val is None:
                     _LOGGER.warning("缓存中的 DPProgram.%s 值为 None（缓存可能过期）", name)
+
+            # 如果 locale 变化，重新加载枚举映射
+            if cached.locale != locale:
+                _LOGGER.info(
+                    "locale 变化 (%s → %s)，重新加载枚举映射",
+                    cached.locale, locale,
+                )
+                cached.locale = locale
+                await self._async_load_enum_map(cached)
+                await self._async_save_cache(cached)
+
             self._plugins[plugin_hash] = cached
             return cached
 
@@ -262,6 +290,7 @@ class PluginLoader:
 
         plugin_data = PluginData(plugin_hash=plugin_hash, bundle_path=bundle_path)
         plugin_data.bundle_md5 = hashlib.md5(bundle_data).hexdigest()
+        plugin_data.locale = locale
 
         # 提取 DP 枚举常量
         plugin_data.dp_programs = self._extract_dp_programs(bundle_text)
@@ -283,8 +312,13 @@ class PluginLoader:
         plugin_data.device_errors = self._extract_device_errors(bundle_text, locale)
         plugin_data.dryer_start_errors = self._extract_dryer_start_errors(bundle_text, locale)
 
-        # 提取 publishConfig 产品映射
+        # 提取 publishConfig 产品映射和插件元信息
         plugin_data.product_models = self._extract_publish_config(bundle_text)
+        self._extract_plugin_meta(bundle_text, plugin_data)
+
+        # 提取转速 RPM 映射（RotationSpeed 枚举 + DPSpin→RPM 映射）
+        plugin_data.rotation_speed = self._extract_ts_enum(bundle_text, "RotationSpeed")
+        plugin_data.dp_spin_display_map = self._extract_spin_display_map(bundle_text, plugin_data)
 
         return plugin_data
 
@@ -377,6 +411,39 @@ class PluginLoader:
 
         return result
 
+    def _extract_plugin_meta(self, bundle_text: str, plugin_data: PluginData):
+        """从 Bundle 中提取插件元信息（version、apiLevel、pluginType）。
+
+        Bundle 中 publishConfig 模块导出对象包含：
+            {target:"washer",package:"com.roborock.washer",...,
+             apiLevel:10028,version:2286,pluginType:"DEVICE"}
+
+        Args:
+            bundle_text: Bundle 文本
+            plugin_data: PluginData 实例，直接设置 version 和 api_level
+        """
+        # 在 publishConfig 附近查找 version 和 apiLevel
+        idx = bundle_text.find("publishConfig:")
+        if idx < 0:
+            return
+
+        # 在 publishConfig 之后 2000 字符内搜索
+        search_end = min(len(bundle_text), idx + 20000)
+        search_block = bundle_text[idx:search_end]
+
+        version_match = re.search(r'apiLevel:(\d+),version:(\d+)', search_block)
+        if version_match:
+            plugin_data.api_level = int(version_match.group(1))
+            plugin_data.version = int(version_match.group(2))
+            _LOGGER.info(
+                "插件元信息: version=%d, apiLevel=%d",
+                plugin_data.version, plugin_data.api_level,
+            )
+
+        plugin_type_match = re.search(r'pluginType:"(\w+)"', search_block)
+        if plugin_type_match:
+            plugin_data.plugin_type = plugin_type_match.group(1)
+
     def _extract_ts_enum(self, bundle_text: str, enum_name: str) -> Dict[str, Optional[int]]:
         """从 Bundle 中提取 TypeScript 枚举定义。
 
@@ -401,19 +468,62 @@ class PluginLoader:
         if iife_match:
             inner = iife_match.group(1)
             # 匹配 e.Name=Value 格式
-            pairs = re.findall(rf"e\.([A-Za-z_]\w*)=(\d+)", inner)
+            pairs = re.findall(rf"e\.([A-Za-z_]\w*)=(\d+(?:\.\d+)?(?:[eE]\d+)?)", inner)
             for name, val in pairs:
-                result[name] = int(val)
+                try:
+                    result[name] = int(float(val))
+                except (ValueError, TypeError):
+                    continue
             if result:
                 return result
 
         # 回退：旧格式引用 + 赋值
         refs = re.findall(rf"{enum_name}\.(\w+)", bundle_text)
         for name in sorted(set(refs)):
-            val_match = re.search(rf"{enum_name}\.{name}\s*=\s*(\d+)", bundle_text)
-            result[name] = int(val_match.group(1)) if val_match else None
+            val_match = re.search(rf"{enum_name}\.{name}\s*=\s*(\d+(?:\.\d+)?(?:[eE]\d+)?)", bundle_text)
+            result[name] = int(float(val_match.group(1))) if val_match else None
 
         return result
+
+    def _extract_spin_display_map(self, bundle_text: str,
+                                   plugin_data: "PluginData") -> Dict[int, int]:
+        """从 Bundle 提取 DPSpin → RotationSpeed RPM 映射。
+
+        Bundle 中 dpSpinToRotationSpeed 函数将 DPSpin 枚举值（1-7）
+        映射到 RotationSpeed 枚举的实际 RPM 值
+        （0/400/600/800/1000/1200/1400）。
+
+        Args:
+            bundle_text: Bundle 文本
+            plugin_data: PluginData 实例（需已提取 dp_spin 和 rotation_speed）
+
+        Returns:
+            {DPSpin值: RPM值} 字典
+        """
+        if not plugin_data.dp_spin or not plugin_data.rotation_speed:
+            return {}
+
+        idx = bundle_text.find("dpSpinToRotationSpeed=")
+        if idx < 0:
+            return {}
+
+        func_body = bundle_text[idx:idx + 2000]
+
+        mapping: Dict[int, int] = {}
+        for match in re.finditer(r'DPSpin\.(\w+)\).*?r=\w+\.(\w+)', func_body):
+            spin_name = match.group(1)
+            speed_name = match.group(2)
+
+            spin_val = plugin_data.dp_spin.get(spin_name)
+            speed_val = plugin_data.rotation_speed.get(speed_name)
+
+            if spin_val is not None and speed_val is not None:
+                mapping[spin_val] = speed_val
+
+        if mapping:
+            _LOGGER.info("DPSpin → RPM 映射: %s", mapping)
+
+        return mapping
 
     def _extract_dp_programs(self, bundle_text: str) -> Dict[str, Optional[int]]:
         """提取洗涤程序枚举 (DPProgram)。
@@ -626,16 +736,21 @@ class PluginLoader:
                 with open(json_path, "r", encoding="utf-8") as f:
                     return json.load(f)
             data = await self._hass.async_add_executor_job(_load_json)
-            self._parse_wm_json(data, plugin_data)
+            self._parse_wm_json(data, plugin_data, plugin_data.locale)
         except Exception as e:
             _LOGGER.warning("加载 roborock.wm.json 失败: %s", e)
 
-    def _parse_wm_json(self, data: dict, plugin_data: PluginData):
+    def _parse_wm_json(self, data: dict, plugin_data: PluginData,
+                       locale: str = "zh-Hans"):
         """解析 roborock.wm.json 到 enum_map。
+
+        根据 locale 选择对应语言的描述，支持 roborock.wm.json 中
+        所有多语言字段。
 
         Args:
             data: roborock.wm.json 解析后的字典
             plugin_data: PluginData 实例
+            locale: 目标语言代码，如 "zh-Hans"、"en"、"de"
         """
         wm_data = data.get("data", {})
         for key, item in wm_data.items():
@@ -648,15 +763,57 @@ class PluginLoader:
                 val = v.get("value", [])
                 if isinstance(val, list) and len(val) > 0:
                     desc_dict = v.get("desc", {})
-                    desc = (
-                        desc_dict.get("zh-Hans")
-                        or desc_dict.get("zh")
-                        or desc_dict.get("en")
-                        or ""
-                    )
+                    desc = self._get_localized_desc(desc_dict, locale)
                     enum_list.append({"value": val[0], "desc": desc})
             if enum_list:
                 plugin_data.enum_map[int(dps)] = enum_list
+
+    def _get_localized_desc(self, desc_dict: dict, locale: str) -> str:
+        """根据 locale 从多语言描述字典中选取对应描述。
+
+        按以下优先级匹配：
+        1. 精确 locale 匹配（如 "zh-Hans"、"de"）
+        2. 特殊别名映射（如 "zh-Hant" → "zh-TW"）
+        3. 语言前缀匹配（如 "es-LA" → "es"）
+        4. 英语回退
+        5. 任意可用值
+
+        Args:
+            desc_dict: 多语言描述字典 {"zh-Hans": "待机中", "en": "Standing by...", ...}
+            locale: 目标语言代码
+
+        Returns:
+            对应语言的描述字符串，无匹配时返回空字符串
+        """
+        if not desc_dict:
+            return ""
+
+        # 构建候选语言列表（按优先级）
+        candidates = [locale]
+        lang_prefix = locale.split("-")[0]
+
+        # 特殊别名映射
+        if locale == "zh-Hant":
+            candidates.extend(["zh-TW", "zh-Hant", "zh-Hans", "zh"])
+        elif lang_prefix == "zh":
+            candidates.extend(["zh-Hans", "zh-Hant", "zh-TW", "zh"])
+        elif locale == "es-LA":
+            candidates.extend(["es", "es-LA"])
+        else:
+            candidates.append(lang_prefix)
+
+        # 英语作为通用回退
+        candidates.append("en")
+
+        for key in candidates:
+            if key in desc_dict and desc_dict[key]:
+                return desc_dict[key]
+
+        # 任何可用值
+        for v in desc_dict.values():
+            if v:
+                return v
+        return ""
 
     async def _async_load_cache(self, plugin_hash: str, bundle_path: str) -> Optional[PluginData]:
         """从 HA Store 加载插件缓存。
@@ -718,6 +875,13 @@ class PluginLoader:
             int(k): v for k, v in cached.get("enum_map", {}).items()
         }
         plugin_data.product_models = cached.get("product_models", {})
+        plugin_data.locale = cached.get("locale", "zh-Hans")
+        plugin_data.api_level = cached.get("api_level", 0)
+        plugin_data.plugin_type = cached.get("plugin_type", "")
+        plugin_data.rotation_speed = cached.get("rotation_speed", {})
+        plugin_data.dp_spin_display_map = {
+            int(k): v for k, v in cached.get("dp_spin_display_map", {}).items()
+        }
         return plugin_data
 
     async def _async_save_cache(self, plugin_data: PluginData):
@@ -732,6 +896,9 @@ class PluginLoader:
         store = Store(self._hass, 1, f"{STORAGE_PLUGIN_PREFIX}{plugin_data.hash}")
         await store.async_save({
             "bundle_md5": plugin_data.bundle_md5,
+            "locale": plugin_data.locale,
+            "api_level": plugin_data.api_level,
+            "plugin_type": plugin_data.plugin_type,
             "dp_programs": plugin_data.dp_programs,
             "dp_status": plugin_data.dp_status,
             "dp_mode": plugin_data.dp_mode,
@@ -749,6 +916,8 @@ class PluginLoader:
             "dryer_start_errors": {str(k): v for k, v in plugin_data.dryer_start_errors.items()},
             "enum_map": {str(k): v for k, v in plugin_data.enum_map.items()},
             "product_models": plugin_data.product_models,
+            "rotation_speed": plugin_data.rotation_speed,
+            "dp_spin_display_map": {str(k): v for k, v in plugin_data.dp_spin_display_map.items()},
         })
 
     async def async_load_all_plugins(self, locale: str = "zh-Hans") -> dict:

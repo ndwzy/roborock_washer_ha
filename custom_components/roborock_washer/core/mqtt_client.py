@@ -334,11 +334,13 @@ def build_command_frame(command_dict: dict, pv: str, device_key: str,
     if timestamp is None:
         timestamp = int(time.time() + time_delta)
 
+    _LOGGER.debug("[MQTT] 时间: local=%s, server=%s, delta=%s", local_timestamp, timestamp, time_delta)
+
     payload = json.dumps(
-        {"dps": command_dict, "t": local_timestamp},
-        separators=(",", ":"),
-        sort_keys=True,
-    ).encode("utf-8")
+         {"dps": command_dict, "t": local_timestamp},
+         separators=(",", ":"),
+         sort_keys=True,
+     ).encode("utf-8")
 
     encrypted = encrypt_payload(payload, pv, nonce, device_key)
     if encrypted is None:
@@ -652,10 +654,10 @@ class RoborockMQTTClient:
             return False
 
         _LOGGER.debug(
-            "MQTT 发布命令: %s -> %s (PV=%s, %dB)",
+            "[MQTT] 发布命令: %s -> %s (PV=%s, %dB)",
             json.dumps(command_dict, ensure_ascii=False), duid, effective_pv, len(frame_data)
         )
-        self._client.publish(topic, frame_data, qos=1)
+        info = self._client.publish(topic, frame_data, qos=1)
         return True
 
     # ==================== MQTT 回调（在 paho 线程中执行） ====================
@@ -714,7 +716,7 @@ class RoborockMQTTClient:
         was_connected = self._connected
         self._connected = False
         if rc != 0:
-            _LOGGER.warning("MQTT 意外断开 (rc=%d)，将自动重连...", rc)
+            _LOGGER.info("MQTT 意外断开 (rc=%d)，将自动重连...", rc)
         else:
             _LOGGER.info("MQTT 已正常断开")
 
